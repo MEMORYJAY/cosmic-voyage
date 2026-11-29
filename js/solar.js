@@ -4,6 +4,7 @@ import {
   easeInOutCubic, Tweener, smoothstep,
 } from "./util.js";
 import { SUN, PLANETS, DWARFS, MOON, MOONS, BELT, KUIPER, STARS } from "./data.js";
+import { VSOP87 } from "./vsop87.js";
 
 /* 轨道距离压缩：外行星不至于远到无法同屏 */
 export const ORBIT_SCALE = 25.0;
@@ -228,6 +229,43 @@ function keplerE(M, e) {
     if (Math.abs(d) < 1e-12) break;
   }
   return E;
+}
+
+/* VSOP87D 级数求和：T 为儒略千年 */
+function vsopSum(series, T) {
+  let v = 0;
+  let t = 1;
+  for (let p = 0; p < series.length; p++) {
+    const terms = series[p];
+    if (terms && terms.length) {
+      let s = 0;
+      for (let i = 0; i < terms.length; i++) {
+        const tr = terms[i];
+        s += tr[0] * Math.cos(tr[1] + tr[2] * T);
+      }
+      v += s * t;
+    }
+    t *= T;
+  }
+  return v;
+}
+
+/* VSOP87D：日心黄道坐标（当日黄道 → 转回 J2000） */
+function vsopPosition(cfg, days, s, out) {
+  const data = VSOP87[cfg.id];
+  if (!data) return null;
+  const T = days / 365250;
+  const L = vsopSum(data.L, T);
+  const B = vsopSum(data.B, T);
+  const R = vsopSum(data.R, T);
+  // 岁差：VSOP87D 为当日春分点，减去年份累积的岁差
+  const precess = 1.396971 * DEG * (days / 36525);
+  const L0 = L - precess;
+  const cb = Math.cos(B);
+  const x = R * cb * Math.cos(L0);
+  const y = R * cb * Math.sin(L0);
+  const z = R * Math.sin(B);
+  return out.set(x * s, z * s, y * s);
 }
 
 /* 由轨道根数求日心位置（黄道坐标），s 为"每 AU 对应多少场景单位" */
@@ -859,7 +897,10 @@ export function createSolarSystem({ assets, onProgress }) {
       const cfg = rec.cfg;
       if (!cfg.period) continue;
       if (rec.realOrbit) {
-        orbitPosition(cfg, days, rec.orbitR / cfg.dist, rec.holder.position);
+        const sc = rec.orbitR / cfg.dist;
+        if (!vsopPosition(cfg, days, sc, rec.holder.position)) {
+          orbitPosition(cfg, days, sc, rec.holder.position);
+        }
       } else {
         const ang = rec.initAngle + (days / cfg.period) * TAU;
         rec.orbitGroup.rotation.y = -ang + (rec.orbitGroup.userData.baseY || 0);
