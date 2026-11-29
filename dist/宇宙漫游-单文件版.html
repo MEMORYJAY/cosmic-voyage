@@ -448,48 +448,6 @@ button.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
 }
 .cat-item.active .en { opacity: 0.75; }
 
-.cat-ship-link {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0 10px 10px;
-  padding: 11px 12px;
-  text-decoration: none;
-  border: 1px solid rgba(127, 227, 255, 0.23);
-  background: linear-gradient(110deg, rgba(31, 78, 100, 0.34), rgba(9, 22, 36, 0.5));
-  transition: all 0.22s ease;
-  position: relative;
-  overflow: hidden;
-}
-.cat-ship-link::after {
-  content: ""; position: absolute; right: 0; top: 0; width: 28px; height: 1px;
-  background: #7fe3ff; opacity: 0.8;
-}
-.cat-ship-link:hover {
-  border-color: rgba(127, 227, 255, 0.55);
-  background: linear-gradient(110deg, rgba(44, 112, 140, 0.42), rgba(12, 30, 48, 0.6));
-}
-.cat-ship-link .csl-kicker {
-  font-family: "Cascadia Mono", Consolas, monospace;
-  font-size: 7px;
-  letter-spacing: 0.16em;
-  color: #7fe3ff;
-  opacity: 0.75;
-}
-.cat-ship-link b {
-  font-size: 12px;
-  font-weight: 600;
-  color: #e7f3ff;
-  letter-spacing: 0.06em;
-}
-.cat-ship-link em {
-  font-style: normal;
-  font-family: "Cascadia Mono", Consolas, monospace;
-  font-size: 7.5px;
-  letter-spacing: 0.03em;
-  color: #8ca4bb;
-}
 .cat-foot {
   padding: 9px 13px;
   border-top: 1px solid var(--line);
@@ -1461,7 +1419,7 @@ body.journey-active #fps { display: none !important; }
   .cat-item { width: auto; padding: 6px 10px; font-size: 11.5px; border: 1px solid var(--line); }
   .cat-item .en { display: none; }
   .cat-foot { display: none; }
-  .cat-ship-link { display: none; }
+  
   #infocard {
     left: 12px; right: 12px; top: auto;
     bottom: 78px;
@@ -1982,11 +1940,6 @@ body.journey-active #time-scrub { display: none !important; }
     <em id="cat-count">—</em>
   </div>
   <div class="cat-body" id="cat-body"></div>
-  <a class="cat-ship-link" href="ship.html">
-    <span class="csl-kicker">DSV-07 · INTERACTIVE VESSEL</span>
-    <b>烛龙号 · 深空星舰</b>
-    <em>21 个舱室 / 可进入 / 全按钮联动 →</em>
-  </a>
   <div class="cat-foot">
     <span class="dot"></span> 点击名称，镜头将飞向该天体
   </div>
