@@ -922,6 +922,8 @@ export function createSolarSystem({ assets, onProgress }) {
       const bet = mp.lat * DEG;
       const cb = Math.cos(bet);
       const R = moon.orbitR;
+      // 清掉旧模型给月球轨道组加的随机倾角，避免旋转掉真实方向
+      moon.orbitGroup.rotation.set(0, 0, 0);
       moon.holder.position.set(cb * Math.cos(lam) * R, Math.sin(bet) * R, cb * Math.sin(lam) * R);
       if (moon.parentRec?.moonGroup) moon.parentRec.moonGroup.rotation.y = 0;
       moon.distKm = mp.dist;
