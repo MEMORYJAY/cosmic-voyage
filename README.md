@@ -3,7 +3,10 @@
 一个纯前端的 3D 宇宙漫游：从太阳系的每一颗行星，到银河系、本星系群、室女座星系团，
 再到 5.2 亿光年外的拉尼亚凯亚超星系团，全部跑在浏览器里。零后端、零构建依赖、可离线。
 
-**在线体验：<https://memoryjay.github.io/cosmic-voyage/>**
+**在线体验：<https://memoryjay.github.io/cosmic-voyage/>** ｜ **English:** [README.en.md](README.en.md)
+
+![build](https://github.com/MEMORYJAY/cosmic-voyage/actions/workflows/build.yml/badge.svg)
+![license](https://img.shields.io/github/license/MEMORYJAY/cosmic-voyage)
 
 ![总览](docs/overview.png)
 
@@ -41,7 +44,8 @@
 
 **方式一：单文件版（最省事）**
 
-双击 `dist/宇宙漫游-单文件版.html`。贴图与代码全部内联，无需服务器、无需联网。
+到 [Releases](../../releases) 下载 `宇宙漫游-单文件版.html`，双击即可。
+贴图与代码全部内联，无需服务器、无需联网。
 
 **方式二：源码版**
 
@@ -155,6 +159,11 @@ python optimize_assets.py   # 可选：把贴图重新编码为 WebP
 - 行星轨道与物理参数：NASA JPL Planetary Fact Sheet
 - 月相与日月食：Jean Meeus《Astronomical Algorithms》简化算法
 - 3D 引擎：[three.js](https://threejs.org/) r160，本地内联
+
+## 打不开？
+
+页面提示「无法启动 3D 渲染」时，多是浏览器的 WebGL 被关闭（或用了微信内置浏览器）。
+详见 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。
 
 ## 许可
 

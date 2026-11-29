@@ -12,3 +12,6 @@ Thumbs.db
 .vscode/
 .idea/
 tools/pnpm-lock.yaml
+
+# 构建产物（由 GitHub Actions 生成并挂到 Release）
+dist/
