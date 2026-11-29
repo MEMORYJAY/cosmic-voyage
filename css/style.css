@@ -1829,3 +1829,39 @@ body.journey-active #time-scrub { display: none !important; }
   #time-date { font-size: 9.5px; padding: 3px 5px; }
   .ts-tag { display: none; }
 }
+
+/* ---------------- 目录收起 / 全屏 ---------------- */
+.cat-head { align-items: center; gap: 8px; }
+.cat-head em { margin-left: auto; }
+.cat-collapse {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(12, 20, 34, 0.6);
+  color: var(--ink-dim);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cat-collapse:hover { color: #fff; border-color: var(--line-strong); }
+
+#catalog.collapsed { width: 138px; max-height: none; }
+#catalog.collapsed .cat-body,
+#catalog.collapsed .cat-foot { display: none !important; }
+#catalog.collapsed .cat-head { border-bottom: none; padding-bottom: 11px; }
+#catalog.collapsed .cat-head em { display: none; }
+
+#btn-fullscreen.active { color: #061020; background: linear-gradient(180deg, #dcecff, #a9ceff); }
+@media (max-width: 900px) {
+  #catalog.collapsed { width: 132px; }
+}
+@media (max-width: 620px) {
+  #catalog.collapsed { width: 120px; left: 10px; top: 76px; }
+  #btn-fullscreen span { display: none; }
+  #btn-fullscreen { padding: 0 8px; }
+}

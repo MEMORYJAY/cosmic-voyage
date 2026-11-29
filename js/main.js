@@ -1119,6 +1119,58 @@ async function boot() {
     });
 
     // 选项
+    /* ---------------- 天体目录收起 ---------------- */
+    const catalogEl = $("#catalog");
+    const catCollapse = $("#cat-collapse");
+    const CAT_KEY = "cosmos.catalog.collapsed";
+    const applyCatCollapsed = (v) => {
+      catalogEl.classList.toggle("collapsed", v);
+      catCollapse.textContent = v ? "＋" : "−";
+      catCollapse.setAttribute("aria-expanded", v ? "false" : "true");
+      catCollapse.setAttribute("aria-label", v ? "展开天体目录" : "收起天体目录");
+    };
+    catCollapse.addEventListener("click", () => {
+      const next = !catalogEl.classList.contains("collapsed");
+      applyCatCollapsed(next);
+      try { localStorage.setItem(CAT_KEY, next ? "1" : "0"); } catch {}
+    });
+    try {
+      if (localStorage.getItem(CAT_KEY) === "1") applyCatCollapsed(true);
+    } catch {}
+
+    /* ---------------- 全屏 ---------------- */
+    const fsBtn = $("#btn-fullscreen");
+    const fsOn = $("#ico-fs-on");
+    const fsOff = $("#ico-fs-off");
+    const fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const updateFsIcon = () => {
+      const on = isFs();
+      fsBtn?.classList.toggle("active", on);
+      fsOn?.classList.toggle("hidden", on);
+      fsOff?.classList.toggle("hidden", !on);
+      if (fsBtn) fsBtn.title = on ? "退出全屏" : "全屏显示";
+    };
+    if (!fsSupported) {
+      fsBtn?.classList.add("hidden");
+    } else {
+      fsBtn.addEventListener("click", async () => {
+        try {
+          if (isFs()) {
+            await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          } else {
+            const el = document.documentElement;
+            await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+          }
+        } catch {
+          toast("浏览器拒绝了全屏请求，可以按 F11 手动全屏");
+        }
+      });
+      document.addEventListener("fullscreenchange", updateFsIcon);
+      document.addEventListener("webkitfullscreenchange", updateFsIcon);
+      updateFsIcon();
+    }
+
     /* ---------------- 时间机器 ---------------- */
     const timeRange = $("#time-range");
     const timeDate = $("#time-date");
