@@ -32,7 +32,7 @@ export const PLANETS = [
   {
     id: "mercury", zh: "水星", en: "Mercury", type: "planet",
     color: "#9a8f84", swatch: "#b7a99b", R: 0.42, dist: 0.387, focus: 2.4,
-    period: 87.969, rot: 58.646, tilt: 0.03, ecc: 0.206, incl: 7.0,
+    period: 87.969, l0: 252.25084, rot: 58.646, tilt: 0.03, ecc: 0.206, incl: 7.0,
     tex: "mercury", bump: 0.035, rough: 0.95, metal: 0,
     moons: 0,
     desc:
@@ -46,7 +46,7 @@ export const PLANETS = [
   {
     id: "venus", zh: "金星", en: "Venus", type: "planet",
     color: "#d8b06a", swatch: "#e6c58c", R: 0.66, dist: 0.723, focus: 4.2,
-    period: 224.701, rot: -243.025, tilt: 177.4, ecc: 0.007, incl: 3.4,
+    period: 224.701, l0: 181.97973, rot: -243.025, tilt: 177.4, ecc: 0.007, incl: 3.4,
     tex: "venus", cloud: "venus_atmo", bump: 0.01, rough: 1, metal: 0,
     atmosphere: { color: "#ffe0a0", scale: 1.05, power: 3.4, intensity: 0.46, glow: 0.6 },
     moons: 0,
@@ -61,7 +61,7 @@ export const PLANETS = [
   {
     id: "earth", zh: "地球", en: "Earth", type: "planet",
     color: "#5b93c9", swatch: "#7fc0e8", R: 0.72, dist: 1.0, focus: 4.4,
-    period: 365.256, rot: 0.99727, tilt: 23.44, ecc: 0.017, incl: 0.0,
+    period: 365.256, l0: 100.46435, rot: 0.99727, tilt: 23.44, ecc: 0.017, incl: 0.0,
     tex: "earth_day", night: "earth_night", cloud: "earth_clouds", bump: 0.012, rough: 0.82, metal: 0.02,
     atmosphere: { color: "#5fa8ff", scale: 1.03, power: 3.8, intensity: 0.42, glow: 0.6 },
     moons: 1,
@@ -77,7 +77,7 @@ export const PLANETS = [
   {
     id: "mars", zh: "火星", en: "Mars", type: "planet",
     color: "#c1603c", swatch: "#e08a63", R: 0.52, dist: 1.524, focus: 4.2,
-    period: 686.98, rot: 1.02595, tilt: 25.19, ecc: 0.093, incl: 1.85,
+    period: 686.98, l0: 355.45332, rot: 1.02595, tilt: 25.19, ecc: 0.093, incl: 1.85,
     tex: "mars", bump: 0.03, rough: 0.94, metal: 0,
     atmosphere: { color: "#ff9d70", scale: 1.04, power: 3.6, intensity: 0.3 },
     moons: 2,
@@ -93,7 +93,7 @@ export const PLANETS = [
   {
     id: "jupiter", zh: "木星", en: "Jupiter", type: "planet",
     color: "#c9a47c", swatch: "#e0c19b", R: 1.68, dist: 5.203, focus: 21,
-    period: 4332.59, rot: 0.41354, tilt: 3.13, ecc: 0.048, incl: 1.3,
+    period: 4332.59, l0: 34.40438, rot: 0.41354, tilt: 3.13, ecc: 0.048, incl: 1.3,
     tex: "jupiter", bump: 0.0, rough: 0.9, metal: 0,
     atmosphere: { color: "#ffd7a8", scale: 1.025, power: 3.2, intensity: 0.22, glow: 0.5 },
     moons: 95,
@@ -109,7 +109,7 @@ export const PLANETS = [
   {
     id: "saturn", zh: "土星", en: "Saturn", type: "planet",
     color: "#d6c08b", swatch: "#ecd9a8", R: 1.46, dist: 9.537, focus: 19, ringTilt: 45,
-    period: 10759.22, rot: 0.44401, tilt: 26.73, ecc: 0.054, incl: 2.49,
+    period: 10759.22, l0: 49.94432, rot: 0.44401, tilt: 26.73, ecc: 0.054, incl: 2.49,
     tex: "saturn", bump: 0, rough: 0.92, metal: 0,
     atmosphere: { color: "#ffe6b8", scale: 1.03, power: 3.2, intensity: 0.2, glow: 0.45 },
     ring: { inner: 1.22, outer: 2.34, opacity: 0.95 },
@@ -126,7 +126,7 @@ export const PLANETS = [
   {
     id: "uranus", zh: "天王星", en: "Uranus", type: "planet",
     color: "#a7d8de", swatch: "#bfe9ee", R: 1.06, dist: 19.191, focus: 7.2,
-    period: 30688.5, rot: -0.71833, tilt: 97.77, ecc: 0.047, incl: 0.77,
+    period: 30688.5, l0: 313.23218, rot: -0.71833, tilt: 97.77, ecc: 0.047, incl: 0.77,
     tex: "uranus", bump: 0, rough: 0.85, metal: 0,
     atmosphere: { color: "#a9f0ff", scale: 1.045, power: 3.2, intensity: 0.35, glow: 0.5 },
     ring: { inner: 1.65, outer: 2.05, opacity: 0.22, thin: true },
@@ -143,7 +143,7 @@ export const PLANETS = [
   {
     id: "neptune", zh: "海王星", en: "Neptune", type: "planet",
     color: "#5470d6", swatch: "#7f9bf0", R: 1.02, dist: 30.069, focus: 7.0,
-    period: 60182, rot: 0.67125, tilt: 28.32, ecc: 0.009, incl: 1.77,
+    period: 60182, l0: 304.88003, rot: 0.67125, tilt: 28.32, ecc: 0.009, incl: 1.77,
     tex: "neptune", bump: 0, rough: 0.88, metal: 0,
     atmosphere: { color: "#7f9cff", scale: 1.045, power: 3.2, intensity: 0.42, glow: 0.5 },
     moons: 16,
@@ -162,7 +162,7 @@ export const DWARFS = [
   {
     id: "pluto", zh: "冥王星", en: "Pluto", type: "dwarf",
     color: "#c9b6a0", swatch: "#d8c8b4", R: 0.36, dist: 39.48, focus: 3.4,
-    period: 90560, rot: -6.3872, tilt: 122.5, ecc: 0.249, incl: 17.16,
+    period: 90560, l0: 238.92881, rot: -6.3872, tilt: 122.5, ecc: 0.249, incl: 17.16,
     tex: "pluto", bump: 0.02, rough: 0.96, metal: 0, moons: 5,
     desc:
       "2006 年被重新归类为矮行星的柯伊伯带天体。2015 年新视野号飞掠，揭示了「史普尼克平原」——一片由氮冰构成、形似心形的平坦冰川，以及高达 3,500 m 的水冰山脉。它与卫星卡戎相互潮汐锁定，几乎组成双天体系统。",
@@ -175,7 +175,7 @@ export const DWARFS = [
   {
     id: "ceres", zh: "谷神星", en: "Ceres", type: "dwarf",
     color: "#a89f93", swatch: "#bfb6a9", R: 0.26, dist: 2.767, focus: 1.7,
-    period: 1681.6, rot: 0.3781, tilt: 4, ecc: 0.076, incl: 10.6,
+    period: 1681.6, l0: 291.37542, rot: 0.3781, tilt: 4, ecc: 0.076, incl: 10.6,
     tex: "ceres", bump: 0.02, rough: 0.96, metal: 0, moons: 0,
     desc:
       "小行星带中最大的天体，也是唯一位于内太阳系的矮行星。直径约 940 km，包含了小行星带约三分之一的质量。黎明号探测器发现其表面有亮斑——那是碳酸钠与水的沉积物，暗示地下可能存在含盐的液态水。",

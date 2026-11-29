@@ -451,7 +451,9 @@ export function createSolarSystem({ assets, onProgress }) {
     const orbitGroup = new THREE.Group();
     orbitGroup.rotation.z = (cfg.incl || 0) * DEG;
     orbitGroup.rotation.x = (cfg.incl || 0) * DEG * 0.3;
-    orbitGroup.rotation.y = rand(0, TAU);
+    // 有真实平黄经的天体从 J2000 真实位置起步；其余保持随机相位
+    const synced = cfg.l0 !== undefined;
+    orbitGroup.rotation.y = synced ? 0 : rand(0, TAU);
     orbitGroup.userData.baseY = orbitGroup.rotation.y;
     parent.add(orbitGroup);
 
@@ -622,7 +624,7 @@ export function createSolarSystem({ assets, onProgress }) {
     const rec = {
       cfg, R, orbitR, body, holder, orbitGroup, mesh, spin, cloudMesh, atmo, axis, orbitLine, glow, ringMesh,
       moonGroup: null, labels: [], trail: null,
-      initAngle: rand(0, TAU),
+      initAngle: cfg.l0 !== undefined ? cfg.l0 * DEG : rand(0, TAU),
       rotSpeed: cfg.rot ? 1 / cfg.rot : 0,
     };
     bodies[cfg.id] = rec;
@@ -747,6 +749,7 @@ export function createSolarSystem({ assets, onProgress }) {
     homeTarget: new THREE.Vector3(0, 7, 15),
     days: 0,
     playing: true,
+    realTime: true,        // 跟随系统时间
     speed: 1,
     daysPerSecond: 0.5,
     selected: null,
@@ -774,7 +777,8 @@ export function createSolarSystem({ assets, onProgress }) {
   }
 
   /* 行星运动 */
-  function updateOrbits(days) {
+  function updateOrbits(days, spinDays) {
+    const since = spinDays ?? days;
     for (const rec of planetRecs) {
       const cfg = rec.cfg;
       if (!cfg.period) continue;
@@ -782,10 +786,10 @@ export function createSolarSystem({ assets, onProgress }) {
       rec.orbitGroup.rotation.y = -ang + (rec.orbitGroup.userData.baseY || 0);
       // 自转
       if (rec.spin && rec.rotSpeed) {
-        rec.spin.rotation.y = (days * rec.rotSpeed) * TAU;
+        rec.spin.rotation.y = (since * rec.rotSpeed) * TAU;
       }
       if (rec.cloudMesh) {
-        rec.cloudMesh.rotation.y = days * 0.05 * TAU;
+        rec.cloudMesh.rotation.y = since * 0.05 * TAU;
       }
     }
     // 月球：潮汐锁定，永远同一面朝向地球
@@ -1101,12 +1105,16 @@ export function createSolarSystem({ assets, onProgress }) {
 
   /* ----------------------------- 每帧更新 ----------------------------- */
   function update(dt, elapsed, camera, controls) {
-    if (state.playing) state.days += dt * state.daysPerSecond * state.speed;
+    if (state.realTime) {
+      state.days = (Date.now() - J2000) / DAY_MS;
+    } else if (state.playing) {
+      state.days += dt * state.daysPerSecond * state.speed;
+    }
 
     // 自转倍率：真实自转太快，做 1/20 起步的减速
     const rotFactor = 0.05 * Math.pow(Math.max(state.speed, 0.001), 0.55);
 
-    updateOrbits(state.days * rotFactor);
+    updateOrbits(state.days, state.days * rotFactor);
     updateTrails(dt);
 
     sunMat.uniforms.uTime.value = elapsed;
@@ -1181,10 +1189,12 @@ export function createSolarSystem({ assets, onProgress }) {
   /* ----------------------------- 时间显示 ----------------------------- */
   function clockText() {
     const d = new Date(J2000 + state.days * DAY_MS);
-    const y = d.getUTCFullYear();
-    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(d.getUTCDate()).padStart(2, "0");
-    return { date: `${y}-${m}-${day}`, days: state.days };
+    const p2 = (n) => String(n).padStart(2, "0");
+    return {
+      date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`,
+      time: `${p2(d.getHours())}:${p2(d.getMinutes())}`,
+      days: state.days,
+    };
   }
 
   const ready = Promise.all(textureJobs);
@@ -1198,8 +1208,15 @@ export function createSolarSystem({ assets, onProgress }) {
     setOrbitsVisible(v) { state.showOrbits = v; for (const l of orbitLines) l.visible = v; },
     setLabelsVisible(v) { state.showLabels = v; },
     setStarLayer(v) { starLayer.visible = v; },
-    setSpeed(s) { state.speed = s; },
+    setSpeed(s) { state.speed = s; state.realTime = false; },
     setPlaying(p) { state.playing = p; },
+    setDays(d) { state.days = d; state.realTime = false; },
+    setRealTime(v) {
+      state.realTime = !!v;
+      if (v) state.days = (Date.now() - J2000) / DAY_MS;
+    },
+    msToDays(ms) { return (ms - J2000) / DAY_MS; },
+    daysToMs(d) { return J2000 + d * DAY_MS; },
     get focusId() { return state.focus; },
     /** 画质档位：光点 / 大气 / 小行星带 / 尾迹 */
     setQuality(q) {

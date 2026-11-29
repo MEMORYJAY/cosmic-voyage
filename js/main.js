@@ -1119,6 +1119,58 @@ async function boot() {
     });
 
     // 选项
+    /* ---------------- 时间机器 ---------------- */
+    const timeRange = $("#time-range");
+    const timeDate = $("#time-date");
+    const timeMode = $("#time-mode");
+    const T_MIN = Math.ceil(solar.msToDays(Date.UTC(1900, 0, 1)));
+    const T_MAX = Math.floor(solar.msToDays(Date.UTC(2100, 0, 1)));
+    timeRange.min = String(T_MIN);
+    timeRange.max = String(T_MAX);
+    let scrubbing = false;
+
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const localIso = (ms) => {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+
+    function syncTimeUI() {
+      const days = solar.state.days;
+      if (!scrubbing) timeRange.value = String(Math.round(days));
+      if (document.activeElement !== timeDate) timeDate.value = localIso(solar.daysToMs(days));
+      const live = solar.state.realTime;
+      timeMode.textContent = live ? "实时" : "手动";
+      timeMode.classList.toggle("live", live);
+    }
+
+    timeRange.addEventListener("input", () => {
+      scrubbing = true;
+      solar.setDays(Number(timeRange.value));
+      syncTimeUI();
+    });
+    timeRange.addEventListener("change", () => {
+      scrubbing = false;
+      if (solar.state.days > solar.msToDays(Date.now()) - 0.01) {
+        solar.setRealTime(true);
+      }
+      syncTimeUI();
+    });
+    timeDate.addEventListener("change", () => {
+      if (!timeDate.value) return;
+      const t = new Date(`${timeDate.value}T00:00:00`).getTime();
+      solar.setDays(solar.msToDays(t));
+      syncTimeUI();
+      toast("时间已设为 " + timeDate.value);
+    });
+    $("#time-now").addEventListener("click", () => {
+      solar.setRealTime(true);
+      syncTimeUI();
+      toast("已回到当前时刻");
+    });
+    syncTimeUI();
+    window.__syncTimeUI = syncTimeUI;
+
     $("#opt-cons").addEventListener("change", (e) => {
       constellations.setVisible(e.target.checked);
       constellations.setLinesVisible(e.target.checked);
@@ -1603,6 +1655,7 @@ async function boot() {
   }
 
   function setPlaying(p) {
+    if (!p && solar.state.realTime) solar.setRealTime(false);
     solar.setPlaying(p);
     $("#ico-pause").classList.toggle("hidden", !p);
     $("#ico-play").classList.toggle("hidden", p);
@@ -1976,7 +2029,8 @@ function applyCosmicLevel(level) {
     if (clockTimer % 6 === 0) {
       const c = solar.clockText();
       clockDay.textContent = `第 ${Math.floor(c.days).toLocaleString()} 天 · ${(c.days / 365.25).toFixed(1)} 年`;
-      clockDate.textContent = c.date;
+      clockDate.textContent = `${c.date} ${c.time}`;
+      window.__syncTimeUI?.();
     }
     requestAnimationFrame(loopHook);
   };

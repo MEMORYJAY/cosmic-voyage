@@ -1,8 +1,1 @@
-{
-  "name": "cosmic-voyage-tools",
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "esbuild": "^0.24.0"
-  }
-}
+{"name":"cosmic-voyage-tools","private":true,"type":"module","devDependencies":{"esbuild":"^0.24.0","puppeteer-core":"^23.11.1"}}
