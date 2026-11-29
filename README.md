@@ -1,0 +1,129 @@
+# 漫游宇宙 · Cosmic Voyage
+
+一个纯前端的 3D 宇宙漫游：从太阳系的每一颗行星，到银河系、本星系群、室女座星系团，
+再到 5.2 亿光年外的拉尼亚凯亚超星系团，全部跑在浏览器里。零后端、零构建依赖、可离线。
+
+![总览](docs/overview.png)
+
+## 能看什么
+
+**太阳系**
+- 八大行星、矮行星（冥王星、谷神星、阋神星…）、主要卫星，轨道与自转按真实数据
+- 土星环、地球云层与晨昏线、大气散射边缘光
+- 彗星：离子尾 + 尘埃尾，随日心距离实时变化形态
+- 探测器：旅行者 1/2 号、新视野号、帕克太阳探测器，真实飞行轨迹
+- 空间站：国际空间站、天宫、哈勃、韦布，可展开结构、点击查看每个舱段
+- 真实比例模式，可与「压缩排版」一键对比
+
+**星空**
+- 全天 8,900 颗真实恒星（依巴谷星表），按真实亮度与色温着色
+- 88 星座连线与名称，三垣二十八宿（中国星官）叠加显示
+- 银河系程序化天空穹顶
+
+**更大尺度**
+- 银河系：四条旋臂、银心 Sgr A*、太阳绕银心轨道
+- 本星系群：银河系、仙女座、三角座、大小麦哲伦云 + 25 个具名矮星系
+- 室女座星系团：1300+ 星系、M87 与它的喷流
+- 拉尼亚凯亚超星系团：纤维状结构、巨引源
+- 宇宙微波背景（CMB）
+
+**其他**
+- 时间轴：从大爆炸到今天，一键看宇宙演化
+- 十的幂：从 1 米到 10²⁶ 米的尺度之旅（环状对比）
+- 天文演示：四季成因、日食月食沙盘
+- 日夜与季节、实时星等、时间倍速
+
+## 快速开始
+
+**方式一：单文件版（最省事）**
+
+双击 `dist/宇宙漫游-单文件版.html`。贴图与代码全部内联，无需服务器、无需联网。
+
+**方式二：源码版**
+
+```bash
+# 任意静态服务器都可以，例如
+python -m http.server 8000
+# 然后打开 http://localhost:8000
+```
+
+> 源码版使用 ES Module，浏览器的安全策略不允许 `file://` 直接加载模块，
+> 所以需要通过本地服务器打开（Windows 下双击 `启动.bat` 即可）。
+
+## 操作
+
+- **鼠标**：拖动旋转 · 滚轮缩放 · 点击天体或标签查看资料卡
+- **触屏**：单指旋转 · 双指平移/缩放 · 点击直接飞过去
+- 顶部页签切换四个尺度；左上角目录可直接飞到任意天体
+
+## 目录结构
+
+```
+├── index.html              # 入口
+├── css/style.css           # 全部样式
+├── js/
+│   ├── main.js             # 启动、渲染循环、UI 绑定
+│   ├── universe.js         # WebGL 探测与渲染器降级
+│   ├── sky.js              # 星空、恒星
+│   ├── solar.js            # 太阳系、行星、卫星、轨道
+│   ├── comets.js           # 彗星与彗尾
+│   ├── probes.js           # 探测器轨迹
+│   ├── stations.js         # 空间站模型与舱段
+│   ├── galaxy.js           # 银河系结构
+│   ├── cosmic.js           # 本星系群 + 更大尺度入口
+│   ├── largescale.js       # 室女座星系团、拉尼亚凯亚
+│   ├── constellations.js   # 88 星座
+│   ├── asterisms.js        # 三垣二十八宿
+│   ├── exoplanets.js       # 系外行星系统
+│   ├── journey.js          # 十的幂
+│   ├── demo.js             # 四季 / 日食沙盘
+│   ├── eclipse.js          # 月相与日月食预测
+│   ├── timeline.js         # 宇宙演化时间轴
+│   ├── bloom.js            # 泛光后处理
+│   ├── quality.js          # 画质档位
+│   ├── assets.js           # 内联贴图（构建产物）
+│   └── star-catalog.js     # 星表数据（构建产物）
+├── vendor/                 # 本地化的 three.js r160
+├── tools/                  # 构建脚本
+└── dist/                   # 单文件构建产物
+```
+
+## 构建
+
+```bash
+cd tools
+npm install            # 或 pnpm install，只装 esbuild
+
+node build.mjs         # 打包单文件版 → dist/宇宙漫游-单文件版.html
+python optimize_assets.py   # 可选：把贴图重新编码为 WebP
+```
+
+
+## 部署到 GitHub Pages
+
+1. 新建仓库，把本目录推上去：
+
+   ```bash
+   git remote add origin https://github.com/<你的用户名>/<仓库名>.git
+   git branch -M main
+   git push -u origin main
+   ```
+
+2. 仓库 **Settings → Pages**，Source 选 **Deploy from a branch**，分支选 `main`、目录选 `/ (root)`。
+3. 等一两分钟，访问 `https://<你的用户名>.github.io/<仓库名>/`。
+
+源码版依赖 ES Module 与 import map，Pages 走 HTTPS 静态托管，可以直接跑，无需构建。
+单文件版也可以从 `dist/` 直接下载后双击打开。
+
+## 数据与素材来源
+
+- 行星贴图：[Solar System Scope](https://www.solarsystemscope.com/textures/)，CC BY 4.0
+- 恒星与星座：依巴谷星表 / IAU 88 星座
+- 行星轨道与物理参数：NASA JPL Planetary Fact Sheet
+- 月相与日月食：Jean Meeus《Astronomical Algorithms》简化算法
+- 3D 引擎：[three.js](https://threejs.org/) r160，本地内联
+
+## 许可
+
+代码以 MIT 协议开源，见 [LICENSE](LICENSE)。贴图与数据遵循各自的原始许可（CC BY 4.0 等），
+转载或二次分发时请保留上述署名。

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<title>漫游宇宙 · 太阳系 3D 交互</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffd9a0'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='5.4' fill='none' stroke='%238fc6ff' stroke-width='1.2' transform='rotate(-18 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="sky-glow"></div>
+
+<!-- ============ 加载页 ============ -->
+<div id="loader">
+  <div class="loader-core">
+    <div class="orbit-deco"><i></i><i></i><i></i></div>
+    <h1>宇宙</h1>
+    <div class="loader-sub">THE UNIVERSE · 太阳系实时 3D</div>
+    <div class="bar"><span id="load-bar"></span></div>
+    <div class="load-status" id="load-status">正在生成星空 …</div>
+    <div class="load-hint">拖动旋转 · 滚轮缩放 · 点击天体查看详情</div>
+    <div id="loader-error" class="hidden">
+      <div class="le-title">无法启动 3D 渲染</div>
+      <p class="le-desc">浏览器没能创建 WebGL 图形上下文，页面因此停在加载界面。</p>
+      <ul class="le-tips">
+        <li>在 Chrome / Edge 设置里打开「使用硬件加速模式」，然后重启浏览器</li>
+        <li>更新显卡驱动；双显卡笔记本可以试试切换到另一块显卡</li>
+        <li>远程桌面、虚拟机、部分内嵌浏览器会禁用 WebGL，换本机浏览器打开</li>
+        <li>仍然不行，可以把下面这段诊断信息发给我</li>
+      </ul>
+      <button id="btn-retry" class="primary">重新加载</button>
+      <pre id="le-detail"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 顶栏 ============ -->
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="5.2" fill="#ffd9a0"/>
+        <ellipse cx="20" cy="20" rx="17" ry="6.6" fill="none" stroke="rgba(150,200,255,.75)" stroke-width="1.1" transform="rotate(-18 20 20)"/>
+        <circle cx="35.2" cy="14.6" r="2" fill="#9fd0ff"/>
+        <circle cx="5.4" cy="25.6" r="1.4" fill="#ffb7a0"/>
+      </svg>
+    </div>
+    <div class="brand-txt">
+      <b>宇宙漫游</b>
+      <span>COSMIC VOYAGE</span>
+    </div>
+  </div>
+
+  <nav class="view-tabs" id="view-tabs">
+    <button data-view="solar" class="active"><i></i>太阳系</button>
+    <button data-view="galaxy"><i></i>银河系</button>
+    <button data-view="cosmic"><i></i>本星系群</button>
+    <button data-view="exo"><i></i>系外行星</button>
+  </nav>
+
+  <div class="top-actions">
+    <button aria-label="画质切换" id="btn-quality" class="ghost" title="画质（自动 / 流畅 / 均衡 / 精细）">
+      <svg viewBox="0 0 24 24"><path d="M5 15l4-4 3 3 5-6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 8h4v4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="quality-label">画质 自动</span>
+    </button>
+    <div id="extra-actions" class="extra-actions">
+      <button aria-label="四季与日月食演示" id="btn-demo" class="ghost" title="四季与日食月食演示">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.4" fill="none"/><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.2" fill="none" stroke-dasharray="2 3"/></svg>
+      <span>天文</span>
+    </button>
+    <button aria-label="十的幂尺度之旅" id="btn-journey" class="ghost" title="十的幂 · 尺度之旅">
+      <svg viewBox="0 0 24 24"><path d="M3 12h4M10 12h4M17 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      <span>十的幂</span>
+    </button>
+    <button aria-label="演化时间轴" id="btn-evo" class="ghost" title="演化时间轴">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+      <span>演化</span>
+    </button>
+    <button aria-label="尺度对比" id="btn-scale" class="ghost" title="天体大小与距离对比">
+      <svg viewBox="0 0 24 24"><path d="M4 16l4-8 4 5 3-4 5 7" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>尺度</span>
+    </button>
+    <button aria-label="自动巡游" id="btn-tour" class="ghost" title="自动巡游">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="18" r="2.4" fill="currentColor"/></svg>
+      <span>巡游</span>
+    </button>
+    </div>
+    <button id="btn-more" class="ghost more-btn" title="更多功能" aria-label="更多功能" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>
+      <span>更多</span>
+    </button>
+    <button aria-label="操作说明" id="btn-help" class="ghost" title="操作说明">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.3 2.4c-.7.3-1 .9-1 1.7v.4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1" fill="currentColor"/></svg>
+      <span>说明</span>
+    </button>
+  </div>
+</header>
+
+<!-- ============ 左侧天体目录 ============ -->
+<aside id="catalog">
+  <div class="cat-head">
+    <span>天体目录</span>
+    <em id="cat-count">—</em>
+  </div>
+  <div class="cat-body" id="cat-body"></div>
+  <div class="cat-foot">
+    <span class="dot"></span> 点击名称，镜头将飞向该天体
+  </div>
+</aside>
+
+<!-- ============ 右侧信息卡 ============ -->
+<aside id="infocard" class="hidden">
+  <button id="info-close" title="关闭">
+    <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+  <div class="info-kicker" id="info-kicker">行星</div>
+  <h2 id="info-name">地球</h2>
+  <div class="info-en" id="info-en">EARTH</div>
+  <p class="info-desc" id="info-desc"></p>
+  <div class="info-surface hidden" id="info-surface">
+    <div class="is-title">如果站在表面 · ON THE SURFACE</div>
+    <div class="is-grid" id="is-grid"></div>
+  </div>
+  <div class="info-grid" id="info-grid"></div>
+
+  <div class="info-tags" id="info-tags"></div>
+  <div class="info-actions">
+    <button id="btn-focus" class="primary">镜头聚焦</button>
+    <button id="btn-return" class="ghost">回到全景</button>
+  </div>
+</aside>
+
+<!-- ============ 底部时间控制 ============ -->
+<footer id="timebar">
+  <div class="tb-group">
+    <button id="btn-play" class="tb-icon" title="暂停 / 播放">
+      <svg viewBox="0 0 24 24" id="ico-pause"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" id="ico-play" class="hidden"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+    </button>
+    <div class="tb-speed" id="speed-group">
+      <button data-speed="0.5">0.5×</button>
+      <button data-speed="1" class="active">1×</button>
+      <button data-speed="10">10×</button>
+      <button data-speed="100">100×</button>
+      <button data-speed="1000">1000×</button>
+    </div>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="tb-group">
+    <label class="tb-check"><input type="checkbox" id="opt-orbit" checked /><span>轨道</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-label" checked /><span>标签</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-cons" checked /><span>星座</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-aster" /><span>星官</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-mw" checked /><span>银河</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-real" /><span>真实光照</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-scale" /><span>真实距离</span></label>
+    <label class="tb-check"><input type="checkbox" id="opt-bloom" checked /><span>光晕</span></label>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="tb-clock">
+    <span id="clock-day">第 0 天</span>
+    <em id="clock-date">2000-01-01</em>
+  </div>
+</footer>
+
+<!-- ============ 天体标签层 ============ -->
+<div id="labels"></div>
+
+<!-- ============ 银河系视图说明 ============ -->
+<section id="galaxy-panel" class="hidden">
+  <button class="panel-collapse" data-target="galaxy-panel" aria-label="折叠或展开面板" title="折叠 / 展开">－</button>
+  <div class="gal-kicker">银河系 · THE MILKY WAY</div>
+  <h2>我们的星系</h2>
+  <p>一个棒旋星系，直径约 10 万光年，包含 1000 亿至 4000 亿颗恒星。太阳系位于猎户臂（Orion Arm）内侧，距银心约 2.6 万光年，以约 2.3 亿年的周期绕银心公转。</p>
+  <div class="gal-facts">
+    <div><b>10 万</b><span>直径 / 光年</span></div>
+    <div><b>26,000</b><span>太阳距银心 / 光年</span></div>
+    <div><b>230</b><span>银河年 / 百万年</span></div>
+    <div><b>≈138 亿</b><span>宇宙年龄 / 年</span></div>
+  </div>
+  <div class="gal-actions">
+    <button id="btn-gal-back" class="ghost">全景</button>
+    <button id="btn-gal-sun" class="primary">飞到太阳系</button>
+    <button id="btn-back-solar" class="ghost">返回太阳系场景</button>
+  </div>
+  <div class="gal-toggles">
+    <button id="btn-gal-grid" class="ghost">银道网格</button>
+    <button id="btn-gal-arms" class="ghost active">旋臂标注</button>
+    <button id="btn-gal-spin" class="ghost active">星系自转</button>
+  </div>
+</section>
+
+<!-- ============ 本星系群 / CMB 面板 ============ -->
+<section id="cosmic-panel" class="hidden">
+  <button class="panel-collapse" data-target="cosmic-panel" aria-label="折叠或展开面板" title="折叠 / 展开">－</button>
+  <div class="gal-kicker" id="cosmic-kicker">本星系群 · THE LOCAL GROUP</div>
+  <h2 id="cosmic-title">我们的邻居</h2>
+  <p id="cosmic-desc">银河系与仙女座星系（M31）是这片空间里最大的两个成员，相距 250 万光年，正以约 110 km/s 相互接近，约 45 亿年后将合并成一个大星系。本星系群还包括三角座星系和数十个矮星系，直径约 1000 万光年。</p>
+  <div class="cosmic-levels" id="cosmic-levels">
+    <button data-level="local" class="active">本星系群</button>
+    <button data-level="virgo">室女座星系团</button>
+    <button data-level="laniakea">拉尼亚凯亚</button>
+  </div>
+  <div class="gal-facts" id="cosmic-facts">
+    <div><b>250 万</b><span>到 M31 / 光年</span></div>
+    <div><b>1000 万</b><span>本星系群直径 / 光年</span></div>
+    <div><b>54+</b><span>成员星系</span></div>
+    <div><b>45 亿</b><span>年后合并 / 年</span></div>
+  </div>
+  <div class="gal-actions">
+    <button id="btn-cosmic-cmb" class="primary">宇宙微波背景</button>
+    <button id="btn-cosmic-group" class="ghost">回到本星系群</button>
+    <button id="btn-cosmic-back" class="ghost">返回银河系</button>
+  </div>
+</section>
+
+<!-- ============ 系外行星面板 ============ -->
+<section id="exo-panel" class="hidden">
+  <button class="panel-collapse" data-target="exo-panel" aria-label="折叠或展开面板" title="折叠 / 展开">－</button>
+  <div class="gal-kicker">系外行星 · EXOPLANETS</div>
+  <h2 id="exo-title">TRAPPIST-1</h2>
+  <p id="exo-desc">距离 40.7 光年的一颗超冷红矮星，拥有 7 颗大小接近地球的岩质行星，其中 3~4 颗位于宜居带。</p>
+  <div class="exo-dir" id="exo-dir">在天空中的位置：宝瓶座方向 · 距太阳 40.7 光年</div>
+  <div class="exo-systems" id="exo-systems">
+    <button data-system="trappist1" class="active">TRAPPIST-1</button>
+    <button data-system="proxima">比邻星 b</button>
+    <button data-system="kepler452">开普勒-452b</button>
+  </div>
+  <div class="gal-facts" id="exo-facts">
+    <div><b>40.7</b><span>光年</span></div>
+    <div><b>7</b><span>类地行星</span></div>
+    <div><b>3~4</b><span>宜居带内</span></div>
+    <div><b>2560 K</b><span>恒星温度</span></div>
+  </div>
+  <div class="gal-actions">
+    <button id="btn-exo-back" class="ghost">返回本星系群</button>
+  </div>
+</section>
+
+<!-- ============ 空间站面板 ============ -->
+<section id="station-panel" class="hidden">
+  <div class="gal-kicker">空间站 · SPACE STATION</div>
+  <h2 id="station-title">国际空间站</h2>
+  <p id="station-desc"></p>
+  <div class="gal-facts station-facts" id="station-facts"></div>
+  <div class="gal-actions">
+    <button id="btn-station-explode" class="primary active">合拢结构</button>
+    <button id="btn-station-back" class="ghost">返回轨道</button>
+  </div>
+</section>
+
+<!-- ============ 尺度对比 ============ -->
+<section id="scale-panel" class="hidden">
+  <div class="sp-head">
+    <div>
+      <div class="gal-kicker">尺度对比 · SCALE</div>
+      <h2>天体大小与距离</h2>
+    </div>
+    <button id="sp-close" class="icon-btn" aria-label="关闭">✕</button>
+  </div>
+  <div class="sp-block">
+    <div class="sp-label">真实直径 · TRUE DIAMETER</div>
+    <div class="sp-sizes" id="sp-sizes"></div>
+    <p class="sp-note">太阳单独缩小 6× 绘制，行星之间严格等比；下方标注真实直径。</p>
+  </div>
+  <div class="sp-block">
+    <div class="sp-label">内太阳系距离 · 0–2 AU</div>
+    <div class="sp-track" id="sp-inner"></div>
+  </div>
+  <div class="sp-block">
+    <div class="sp-label">全太阳系距离 · 0–31 AU</div>
+    <div class="sp-track" id="sp-outer"></div>
+    <p class="sp-note">距离按真实天文单位线性排列——行星只是一些极小的点，太阳系绝大部分是空的。</p>
+  </div>
+</section>
+
+<!-- ============ 演化时间轴 ============ -->
+<section id="evo-panel" class="hidden">
+  <div class="evo-head">
+    <span class="gal-kicker">演化时间轴 · DEEP TIME</span>
+    <button id="evo-close" class="icon-btn" aria-label="关闭">✕</button>
+  </div>
+  <div class="evo-stage">
+    <div class="evo-title"><b id="evo-name">今天</b><em id="evo-en">TODAY</em></div>
+    <div class="evo-when" id="evo-time">今天</div>
+  </div>
+  <input id="evo-range" type="range" min="-4.6" max="8" step="0.01" value="0" />
+  <div class="evo-ticks" id="evo-ticks"></div>
+  <div class="evo-ends"><span>46 亿年前</span><span>今天</span><span>80 亿年后</span></div>
+  <p class="evo-desc" id="evo-desc"></p>
+</section>
+
+<!-- ============ 十的幂 · 尺度之旅 ============ -->
+<section id="journey-hud" class="hidden">
+  <div class="jh-top">
+    <div class="jh-exp">
+      <span class="jh-base">10</span><sup id="jh-pow">0</sup><span class="jh-unit">m</span>
+    </div>
+    <button id="jh-close" class="icon-btn" aria-label="退出">✕</button>
+  </div>
+  <div class="jh-name">
+    <b id="jh-zh">一个人</b>
+    <em id="jh-en">A HUMAN</em>
+  </div>
+  <p class="jh-note" id="jh-note">1.7 米 · 我们所在的位置</p>
+  <input id="jh-range" type="range" min="-0.4" max="27" step="0.01" value="0.3" />
+  <div class="jh-bar"><i id="jh-fill"></i></div>
+  <div class="jh-actions">
+    <button id="jh-play" class="primary">暂停</button>
+    <button id="jh-restart" class="ghost">重播</button>
+  </div>
+</section>
+
+<!-- ============ 天文演示（四季 / 日月食） ============ -->
+<section id="demo-hud" class="hidden">
+  <div class="dh-head">
+    <span class="gal-kicker">天文演示 · SKY DEMO</span>
+    <button id="dh-close" class="icon-btn" aria-label="退出">✕</button>
+  </div>
+  <div class="dh-modes">
+    <button data-mode="seasons" class="active">四季成因</button>
+    <button data-mode="eclipse">日食月食</button>
+  </div>
+  <div class="dh-presets" id="dh-presets">
+    <button data-season="0">冬至</button>
+    <button data-season="1.5708">春分</button>
+    <button data-season="3.1416" class="active">夏至</button>
+    <button data-season="4.7124">秋分</button>
+  </div>
+  <p class="dh-how">拖动下面的滑块移动地球；鼠标左键旋转、滚轮缩放。</p>
+  <div class="dh-row">
+    <span id="dh-label">地球公转位置</span>
+    <b id="dh-value">夏至</b>
+  </div>
+  <input id="dh-range" type="range" min="0" max="6.283" step="0.001" value="3.1416" />
+  <div class="dh-row" id="dh-row2">
+    <span>交点相位</span>
+    <b id="dh-value2">0°</b>
+  </div>
+  <input id="dh-range2" type="range" min="0" max="6.283" step="0.001" value="0" />
+  <p class="dh-note" id="dh-note">地轴倾斜 23.44°，指向恒定——四季由此而来。</p>
+  <div class="dh-eclipses" id="dh-eclipses"></div>
+</section>
+
+<!-- ============ 帮助 ============ -->
+<section id="help-panel" class="hidden">
+  <h3>操作指南</h3>
+  <ul>
+    <li><b>拖动</b> 旋转视角 · <b>滚轮 / 双指</b> 缩放</li>
+    <li><b>点击天体</b> 或左侧目录：镜头飞向该天体</li>
+    <li><b>空格</b> 暂停 / 继续 · <b>Esc</b> 回到全景</li>
+    <li><b>1~8</b> 快速聚焦八颗行星 · <b>0</b> 太阳</li>
+    <li><b>G</b> 切换银河系视图 · <b>F</b> 显示帧率</li>
+    <li><b>巡游</b> 开启后镜头自动依次拜访各天体</li>
+    <li><b>天文</b> 打开四季 / 日月食演示，含下一次日月食日期</li>
+    <li><b>十的幂</b> 从一个人一路缩放到可观测宇宙</li>
+    <li><b>演化</b> 拖动时间轴看太阳与地球 46 亿年的变化</li>
+    <li><b>尺度</b> 天体真实大小与轨道距离对比</li>
+    <li>底栏可开关 <b>星官</b>（三垣二十八宿）、<b>真实距离</b>、<b>光晕</b></li>
+  </ul>
+  <h3>关于画面</h3>
+  <ul>
+    <li>天体尺寸与轨道距离经过压缩，否则无法同屏显示。</li>
+    <li>星球表面来自真实探测器数据贴图（Solar System Scope，CC BY 4.0）。</li>
+    <li>星空为程序生成：按光谱温度着色，银河带按真实天区分布。</li>
+    <li>默认「增强可见」，让远日行星也能看见；勾选「真实光照」即按 1/r² 衰减。</li>
+    <li>左上角天体目录、底部时间条可控制播放速度与轨道显示。</li>
+    <li>底栏「真实距离」按真实天文单位线性展开（1 AU = 20 单位），太阳与行星会相应缩小。</li>
+    <li>点开空间站 / 望远镜可以「拆解」看舱段，点每个模块看它的作用。</li>
+    <li>每个天体资料卡底部有「如果站在表面」：重力、昼夜长度、天空颜色。</li>
+    <li>中高画质会自动开启 Bloom 泛光；觉得太亮可在底栏「光晕」关掉。</li>
+  </ul>
+  <h3>电脑上卡顿？先看这里</h3>
+  <div id="help-perf" class="help-perf">正在读取渲染信息 …</div>
+  <ul>
+    <li>点右上角「画质」可切换 <b>极简 / 流畅 / 均衡 / 精细</b>；高分辨率屏幕建议保持<b>自动</b>。</li>
+    <li>按 <b>F</b> 可查看实时分辨率与帧率，若显示「软件渲染」说明浏览器没用上显卡。</li>
+    <li>软件渲染时程序会自动切到极简画质并关闭磨砂玻璃面板（这一项能提速约 4 倍）。</li>
+    <li>开启硬件加速：Chrome 设置 → 系统 → 使用图形加速（开启后重启浏览器）。</li>
+    <li>然后在地址栏打开 <code>chrome://gpu</code>，确认 WebGL 一栏为 <b>Hardware accelerated</b>。</li>
+    <li>Windows 设置 → 系统 → 屏幕 → 显示卡 → 为 Chrome 指定「高性能」（独立显卡）。</li>
+    <li>设备管理器里若显卡带黄色感叹号（错误代码 31/43），需重装该显卡驱动。</li>
+    <li>平板 / 手机没有这些中间层，直接使用 GPU，所以常常比电脑更流畅。</li>
+  </ul>
+  <div class="help-credit">Real planet maps © Solar System Scope · CC BY 4.0</div>
+</section>
+
+<!-- ============ 性能警告 ============ -->
+<div id="gpu-warn" class="hidden">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.5 17h-19z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></svg>
+  <div class="gw-body">
+    <b>电脑没用上显卡，已在「极简」画质下运行</b>
+    <span>浏览器当前是软件渲染（<code class="gpu-name">—</code>）。平板和手机直接调用 GPU，所以更流畅。开启硬件加速 → 画质与速度可提升 5~10 倍。</span>
+  </div>
+  <div class="gw-actions">
+    <button class="gw-help">如何开启</button>
+    <button class="gw-close" title="关闭">×</button>
+  </div>
+</div>
+
+<!-- ============ 提示 toast ============ -->
+<div id="toast"></div>
+
+<div id="scale-chip" class="hidden">
+  <span class="sc-k">当前尺度</span>
+  <b id="scale-chip-text">太阳系</b>
+</div>
+<div id="gesture-hint">
+  <b>单指</b> 旋转 · <b>双指</b> 平移/缩放 · <b>点击</b> 飞过去
+  <button id="gesture-hint-close" aria-label="关闭提示">×</button>
+</div>
+<div id="hint" class="hidden">拖动旋转 · 滚轮缩放 · 点击天体</div>
+
+<div id="fps" class="hidden">-- FPS</div>
+
+<script src="js/assets.js"></script>
+<script src="js/star-catalog.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
