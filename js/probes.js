@@ -84,13 +84,42 @@ export function createProbes(probeData) {
       disposables.push(geo, mat);
       ellipse = { a, e, incl, N };
     } else {
-      const pts = cfg.waypoints.map(([au, ra, dec]) =>
-        raDecToWorld(ra, dec, orbitDistance(au))
-      );
-      curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.25);
+      const eph0 = PROBE_EPHEMERIS[cfg.id];
+      let pts;
+      let times = null;
+      if (eph0 && eph0.xyz.length > 2) {
+        // 有真实星历：轨迹线直接由星历采样生成（保留每个点的时间，用于进度显示）
+        const step = Math.max(1, Math.floor(eph0.xyz.length / 240));
+        pts = [];
+        times = [];
+        for (let i = 0; i < eph0.xyz.length; i += step) {
+          const [X, Y, Z] = eph0.xyz[i];
+          const rAu = Math.hypot(X, Y, Z);
+          const r = orbitDistance(rAu);
+          pts.push(new THREE.Vector3((X / rAu) * r, (Z / rAu) * r, (Y / rAu) * r));
+          times.push(eph0.t0 + i * eph0.step);
+        }
+        // 数据到 2019 年为止：按末段速度外推到 2040 年
+        const last = eph0.xyz[eph0.xyz.length - 1];
+        for (let k = 1; k <= 48; k++) {
+          const dt = k * 160;
+          const X = last[0] + eph0.vel[0] * dt;
+          const Y = last[1] + eph0.vel[1] * dt;
+          const Z = last[2] + eph0.vel[2] * dt;
+          const rAu = Math.hypot(X, Y, Z);
+          const r = orbitDistance(rAu);
+          pts.push(new THREE.Vector3((X / rAu) * r, (Z / rAu) * r, (Y / rAu) * r));
+          times.push(eph0.tEnd + dt);
+        }
+      } else {
+        curve = new THREE.CatmullRomCurve3(
+          cfg.waypoints.map(([au, ra, dec]) => raDecToWorld(ra, dec, orbitDistance(au))),
+          false, "catmullrom", 0.25
+        );
+        pts = curve.getPoints(400);
+      }
 
-      const full = curve.getPoints(400);
-      const geo = new THREE.BufferGeometry().setFromPoints(full);
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
         color, transparent: true, opacity: 0.16,
         blending: THREE.AdditiveBlending, depthWrite: false,
@@ -100,7 +129,7 @@ export function createProbes(probeData) {
       group.add(line);
       disposables.push(geo, mat);
 
-      const tGeo = new THREE.BufferGeometry().setFromPoints(full);
+      const tGeo = new THREE.BufferGeometry().setFromPoints(pts);
       const tMat = new THREE.LineBasicMaterial({
         color, transparent: true, opacity: 0.6,
         blending: THREE.AdditiveBlending, depthWrite: false,
@@ -110,6 +139,10 @@ export function createProbes(probeData) {
       traveled.geometry.setDrawRange(0, 0);
       group.add(traveled);
       disposables.push(tGeo, tMat);
+
+      if (times) {
+        traveled.userData.times = times;
+      }
     }
 
     /* 探测器本体 + 光点 */
@@ -156,23 +189,42 @@ export function createProbes(probeData) {
       if (eph && eph.xyz.length > 1) {
         // 真实星历：线性插值日心黄道坐标（AU）
         const fi = (days - eph.t0) / eph.step;
-        const i0 = Math.max(0, Math.min(eph.xyz.length - 2, Math.floor(fi)));
-        const f = Math.max(0, Math.min(1, fi - i0));
-        const a0 = eph.xyz[i0];
-        const a1 = eph.xyz[i0 + 1];
-        const X = a0[0] + (a1[0] - a0[0]) * f;
-        const Y = a0[1] + (a1[1] - a0[1]) * f;
-        const Z = a0[2] + (a1[2] - a0[2]) * f;
+        let X, Y, Z;
+        if (fi > eph.xyz.length - 1 && eph.vel) {
+          // 超出采样范围：按最后一段速度直线外推（探测器在深空近似匀速）
+          const last = eph.xyz[eph.xyz.length - 1];
+          const dt = days - eph.tEnd;
+          X = last[0] + eph.vel[0] * dt;
+          Y = last[1] + eph.vel[1] * dt;
+          Z = last[2] + eph.vel[2] * dt;
+        } else {
+          const i0 = Math.max(0, Math.min(eph.xyz.length - 2, Math.floor(fi)));
+          const f = Math.max(0, Math.min(1, fi - i0));
+          const a0 = eph.xyz[i0];
+          const a1 = eph.xyz[i0 + 1];
+          X = a0[0] + (a1[0] - a0[0]) * f;
+          Y = a0[1] + (a1[1] - a0[1]) * f;
+          Z = a0[2] + (a1[2] - a0[2]) * f;
+        }
         const rAu = Math.hypot(X, Y, Z);
         const r = orbitDistance(rAu);
         // 黄道 (X, Y, Z) → 场景 (x, y=Z, z=Y)
         rec.node.position.set((X / rAu) * r, (Z / rAu) * r, (Y / rAu) * r);
         rec.auNow = rAu;
         if (rec.traveled) {
-          const total = rec.traveled.geometry.attributes.position.count;
-          const n = Math.round(clamp(fi / (eph.xyz.length - 1), 0, 1) * total);
-          rec.traveled.geometry.setDrawRange(0, n);
-          rec.traveled.geometry.computeBoundingSphere();
+          // 按每个顶点的时间做二分查找，进度与位置严格一致
+          const times = rec.traveled.userData.times;
+          if (times) {
+            let lo = 0, hi = times.length - 1;
+            while (lo < hi) {
+              const mid = (lo + hi + 1) >> 1;
+              if (times[mid] <= days) lo = mid; else hi = mid - 1;
+            }
+            const total = rec.traveled.geometry.attributes.position.count;
+            const n = Math.min(total, lo + 1) * 3;
+            rec.traveled.geometry.setDrawRange(0, Math.floor(n / 3));
+            rec.traveled.geometry.computeBoundingSphere();
+          }
         }
       } else if (cfg.parker) {
         const { a, e, incl, periodDays } = cfg.parker;
