@@ -144,7 +144,7 @@ python optimize_assets.py   # 可选：把贴图重新编码为 WebP
 | 月球 | Meeus《Astronomical Algorithms》第 47 章 ELP2000 截断级数 | 黄经约 0.4°，距离约 0.1% |
 | 彗星 | 真实轨道根数 + 近日点时刻，解算开普勒方程 | 与真实轨道一致（示意精度） |
 | 恒星 | 依巴谷星表，J2000 坐标 | 未做岁差（26 年约 0.36°） |
-| 探测器 | 关键节点插值的示意轨迹 | JPL Horizons 不可达，暂未接入真实星历 |
+| 探测器 | 优先读取 JPL Horizons 星历（`js/probe-ephemeris.js`），为空时回退到节点插值示意图 | 星历数据需联网生成：`python tools/gen_probes.py` |
 
 时间轴以 J2000 为起点，支持 1900–2100 年拖动回放；行星位置随所选日期实时重算。
 

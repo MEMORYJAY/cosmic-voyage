@@ -1,3 +1,4 @@
+import { PROBE_EPHEMERIS } from "./probe-ephemeris.js";
 import * as THREE from "three";
 import { orbitDistance } from "./solar.js";
 import { raDecToWorld } from "./constellations.js";
@@ -151,7 +152,29 @@ export function createProbes(probeData) {
   function update(days, elapsed) {
     for (const rec of list) {
       const cfg = rec.cfg;
-      if (cfg.parker) {
+      const eph = PROBE_EPHEMERIS[cfg.id];
+      if (eph && eph.xyz.length > 1) {
+        // 真实星历：线性插值日心黄道坐标（AU）
+        const fi = (days - eph.t0) / eph.step;
+        const i0 = Math.max(0, Math.min(eph.xyz.length - 2, Math.floor(fi)));
+        const f = Math.max(0, Math.min(1, fi - i0));
+        const a0 = eph.xyz[i0];
+        const a1 = eph.xyz[i0 + 1];
+        const X = a0[0] + (a1[0] - a0[0]) * f;
+        const Y = a0[1] + (a1[1] - a0[1]) * f;
+        const Z = a0[2] + (a1[2] - a0[2]) * f;
+        const rAu = Math.hypot(X, Y, Z);
+        const r = orbitDistance(rAu);
+        // 黄道 (X, Y, Z) → 场景 (x, y=Z, z=Y)
+        rec.node.position.set((X / rAu) * r, (Z / rAu) * r, (Y / rAu) * r);
+        rec.auNow = rAu;
+        if (rec.traveled) {
+          const total = rec.traveled.geometry.attributes.position.count;
+          const n = Math.round(clamp(fi / (eph.xyz.length - 1), 0, 1) * total);
+          rec.traveled.geometry.setDrawRange(0, n);
+          rec.traveled.geometry.computeBoundingSphere();
+        }
+      } else if (cfg.parker) {
         const { a, e, incl, periodDays } = cfg.parker;
         const M = ((days / periodDays) % 1 + 1) % 1 * TAU;
         let E = M;
