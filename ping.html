@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>连通性检测 · Cosmic Voyage</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; display: grid; place-items: center;
+    background: #05070d; color: #dce8f8;
+    font: 15px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    padding: 24px;
+  }
+  .card { width: min(560px, 100%); }
+  h1 { font-size: 22px; font-weight: 500; letter-spacing: .06em; margin: 0 0 6px; }
+  .sub { color: #8fa4bf; font-size: 12px; letter-spacing: .18em; margin-bottom: 22px; }
+  .row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 11px 14px; border: 1px solid rgba(120,170,230,.18);
+    border-radius: 10px; margin-bottom: 8px; background: rgba(12,20,34,.6);
+  }
+  .row b { font-weight: 500; }
+  .ok { color: #7fe0a8; }
+  .bad { color: #ff9a8a; }
+  .verdict { margin-top: 20px; padding: 14px 16px; border-radius: 12px; font-size: 14px; }
+  .verdict.good { background: rgba(30,80,55,.35); border: 1px solid rgba(110,220,160,.35); }
+  .verdict.warn { background: rgba(90,55,20,.35); border: 1px solid rgba(255,190,120,.35); }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; color: #9fb4cc; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>连通性检测</h1>
+  <div class="sub">COSMIC VOYAGE · PING</div>
+
+  <div class="row"><span>能加载这个页面</span><b id="net" class="ok">是</b></div>
+  <div class="row"><span>WebGL 2</span><b id="gl2">检测中…</b></div>
+  <div class="row"><span>WebGL 1</span><b id="gl1">检测中…</b></div>
+  <div class="row"><span>显卡 / 渲染器</span><b id="gpu" class="mono">—</b></div>
+  <div class="row"><span>浏览器</span><b id="ua" class="mono">—</b></div>
+
+  <div id="verdict" class="verdict good">如果你能看到这一行，说明网络没问题。</div>
+</div>
+
+<script>
+(function () {
+  var out2 = document.getElementById("gl2");
+  var out1 = document.getElementById("gl1");
+  var gpu = document.getElementById("gpu");
+  var ua = document.getElementById("ua");
+  var verdict = document.getElementById("verdict");
+
+  function probe(type) {
+    try {
+      var c = document.createElement("canvas");
+      var gl = c.getContext(type);
+      if (!gl) return null;
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return { gl: gl, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.VERSION) };
+    } catch (e) { return null; }
+  }
+
+  var a = probe("webgl2");
+  var b = a ? null : probe("webgl");
+
+  out2.textContent = a ? "可用" : "不可用";
+  out2.className = a ? "ok" : "bad";
+  out1.textContent = b ? "可用" : (a ? "（已用 WebGL2）" : "不可用");
+  out1.className = b || a ? "ok" : "bad";
+  gpu.textContent = (a || b) ? (a ? a.renderer : b.renderer) : "无法读取";
+  ua.textContent = navigator.userAgent.slice(0, 90);
+
+  if (a || b) {
+    verdict.className = "verdict good";
+    verdict.textContent = "网络和 WebGL 都正常——用同一个浏览器打开 https://memoryjay.github.io/cosmic-voyage/ 应该能跑。";
+  } else {
+    verdict.className = "verdict warn";
+    verdict.textContent = "网络正常，但这个浏览器禁用了 WebGL。请换用 Safari（iPad）或 Chrome（安卓），不要在微信里打开。";
+  }
+})();
+</script>
+</body>
+</html>
