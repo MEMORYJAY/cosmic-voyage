@@ -2126,6 +2126,33 @@ function showBootError(err) {
       JSON.stringify(diag, null, 2) +
       "\\nUA: " + navigator.userAgent;
   }
+  // 按浏览器类型给出可执行的建议
+  const hintEl = document.getElementById("le-hint");
+  if (hintEl) {
+    const ua = navigator.userAgent;
+    let tip = "";
+    if (/MicroMessenger|WeChat/i.test(ua)) {
+      tip = "<b>你在微信内置浏览器里打开。</b>微信的 WebView 经常关闭 WebGL，请点右上角「···」→「在浏览器中打开」，用系统浏览器访问。";
+    } else if (/QQBrowser|MQQBrowser|Weibo|AlipayClient|DingTalk/i.test(ua)) {
+      tip = "<b>你在应用内置浏览器里打开。</b>这类 WebView 通常不支持 WebGL，请用「在浏览器中打开」，或复制链接到 Chrome / Edge / Safari。";
+    } else if (/Android|iPhone|iPad|Mobile/i.test(ua)) {
+      tip = "<b>移动端浏览器未启用 WebGL。</b>请改用 Chrome（安卓）或 Safari（iPad / iPhone），并确认没有开启省电模式或浏览器省流量模式。";
+    } else {
+      tip = "<b>桌面浏览器没有可用的 WebGL。</b>先完全退出浏览器再重开；仍不行的话检查 <code>chrome://gpu</code> 里 WebGL 是否为 Enabled，并在 <code>chrome://settings/system</code> 打开硬件加速。";
+    }
+    hintEl.innerHTML = tip;
+    hintEl.classList.remove("hidden");
+  }
+  document.getElementById("btn-copy-diag")?.addEventListener("click", async () => {
+    const text = (document.getElementById("le-detail")?.textContent || "") + "\nUA: " + navigator.userAgent;
+    try {
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById("btn-copy-diag");
+      if (btn) { btn.textContent = "已复制"; setTimeout(() => { btn.textContent = "复制诊断信息"; }, 1600); }
+    } catch {
+      alert(text);
+    }
+  });
   if (box) box.classList.remove("hidden");
 }
 

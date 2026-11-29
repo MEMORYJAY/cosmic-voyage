@@ -439,6 +439,48 @@ button.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
 }
 .cat-item.active .en { opacity: 0.75; }
 
+.cat-ship-link {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 10px 10px;
+  padding: 11px 12px;
+  text-decoration: none;
+  border: 1px solid rgba(127, 227, 255, 0.23);
+  background: linear-gradient(110deg, rgba(31, 78, 100, 0.34), rgba(9, 22, 36, 0.5));
+  transition: all 0.22s ease;
+  position: relative;
+  overflow: hidden;
+}
+.cat-ship-link::after {
+  content: ""; position: absolute; right: 0; top: 0; width: 28px; height: 1px;
+  background: #7fe3ff; opacity: 0.8;
+}
+.cat-ship-link:hover {
+  border-color: rgba(127, 227, 255, 0.55);
+  background: linear-gradient(110deg, rgba(44, 112, 140, 0.42), rgba(12, 30, 48, 0.6));
+}
+.cat-ship-link .csl-kicker {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  color: #7fe3ff;
+  opacity: 0.75;
+}
+.cat-ship-link b {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e7f3ff;
+  letter-spacing: 0.06em;
+}
+.cat-ship-link em {
+  font-style: normal;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 7.5px;
+  letter-spacing: 0.03em;
+  color: #8ca4bb;
+}
 .cat-foot {
   padding: 9px 13px;
   border-top: 1px solid var(--line);
@@ -1410,7 +1452,7 @@ body.journey-active #fps { display: none !important; }
   .cat-item { width: auto; padding: 6px 10px; font-size: 11.5px; border: 1px solid var(--line); }
   .cat-item .en { display: none; }
   .cat-foot { display: none; }
-  
+  .cat-ship-link { display: none; }
   #infocard {
     left: 12px; right: 12px; top: auto;
     bottom: 78px;
@@ -1852,7 +1894,8 @@ body.journey-active #time-scrub { display: none !important; }
 
 #catalog.collapsed { width: 138px; max-height: none; }
 #catalog.collapsed .cat-body,
-#catalog.collapsed .cat-foot { display: none !important; }
+#catalog.collapsed .cat-foot,
+#catalog.collapsed .cat-ship-link { display: none !important; }
 #catalog.collapsed .cat-head { border-bottom: none; padding-bottom: 11px; }
 #catalog.collapsed .cat-head em { display: none; }
 
@@ -1865,3 +1908,19 @@ body.journey-active #time-scrub { display: none !important; }
   #btn-fullscreen span { display: none; }
   #btn-fullscreen { padding: 0 8px; }
 }
+
+/* 启动失败时的场景化提示 */
+.le-hint {
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 190, 120, 0.35);
+  background: rgba(80, 45, 15, 0.35);
+  color: #ffe0b8;
+  font-size: 11px;
+  line-height: 1.75;
+}
+.le-hint.hidden { display: none; }
+.le-hint b { color: #ffd39a; font-weight: 400; }
+.le-hint code { font-family: var(--mono); color: #ffd39a; }
+.le-copy { margin-top: 8px; }
