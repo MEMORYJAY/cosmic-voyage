@@ -158,5 +158,7 @@ python optimize_assets.py   # 可选：把贴图重新编码为 WebP
 
 ## 许可
 
-代码以 MIT 协议开源，见 [LICENSE](LICENSE)。贴图与数据遵循各自的原始许可（CC BY 4.0 等），
-转载或二次分发时请保留上述署名。
+代码以 **MIT** 协议开源，见 [LICENSE](LICENSE)。
+
+第三方素材与数据（行星贴图 CC BY 4.0、three.js MIT、VSOP87、依巴谷星表等）
+的来源与许可见 [CREDITS.md](CREDITS.md)，二次分发时请保留署名。
