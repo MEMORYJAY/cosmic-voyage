@@ -5,6 +5,7 @@ import {
 } from "./util.js";
 import { SUN, PLANETS, DWARFS, MOON, MOONS, BELT, KUIPER, STARS } from "./data.js";
 import { VSOP87 } from "./vsop87.js";
+import { moonPosition } from "./moon.js";
 
 /* 轨道距离压缩：外行星不至于远到无法同屏 */
 export const ORBIT_SCALE = 25.0;
@@ -913,10 +914,19 @@ export function createSolarSystem({ assets, onProgress }) {
         rec.cloudMesh.rotation.y = since * 0.05 * TAU;
       }
     }
-    // 月球：潮汐锁定，永远同一面朝向地球
+    // 月球：用 Meeus 级数算真实地心方向（黄经/黄纬），保持视觉轨道半径
     const moon = bodies.moon;
-    if (moon && moon.parentRec && moon.parentRec.moonGroup) {
-      moon.parentRec.moonGroup.rotation.y = (days / MOON.period) * TAU + 0.6;
+    if (moon) {
+      const mp = moonPosition(days);
+      const lam = mp.lon * DEG;
+      const bet = mp.lat * DEG;
+      const cb = Math.cos(bet);
+      const R = moon.orbitR;
+      moon.holder.position.set(cb * Math.cos(lam) * R, Math.sin(bet) * R, cb * Math.sin(lam) * R);
+      if (moon.parentRec?.moonGroup) moon.parentRec.moonGroup.rotation.y = 0;
+      moon.distKm = mp.dist;
+      // 潮汐锁定：自转跟随公转方向
+      if (moon.spin) moon.spin.rotation.y = lam + Math.PI;
     }
     // 其它卫星：公转 + 潮汐锁定自转
     for (const rec of moonRecs) {

@@ -241,19 +241,37 @@ const TAIL_N_LOW = 420;
       if (camDist > 120 && rec.frame % 4 !== 0) continue;
       const cfg = rec.cfg;
       const periodDays = cfg.period * 365.25; // 数据里的周期单位是「年」
-      const M = ((days / periodDays + (cfg.phase || 0)) % 1) * TWO_PI; // phase=0 时从近日点出发
-      const E = solveKepler(((M % TWO_PI) + TWO_PI) % TWO_PI, cfg.e);
+      // 有真实轨道根数时，从近日点时刻起算
+      const M0 = cfg.Tdays !== undefined
+        ? ((days - cfg.Tdays) / periodDays) * TWO_PI
+        : (days / periodDays + (cfg.phase || 0)) * TWO_PI;
+      const E = solveKepler(((M0 % TWO_PI) + TWO_PI) % TWO_PI, cfg.e);
       const rAu = cfg.a * (1 - cfg.e * Math.cos(E));
       // 真近点角
       const nu = 2 * Math.atan2(Math.sqrt(1 + cfg.e) * Math.sin(E / 2), Math.sqrt(1 - cfg.e) * Math.cos(E / 2));
       const r = displayRadius(rAu);
 
-      // 轨道面内位置 → 世界（绕 Z 轴倾角）
-      const x = Math.cos(nu) * r;
-      const z = Math.sin(nu) * r;
-      const si = Math.sin((cfg.incl || 0) * DEG);
-      const ci2 = Math.cos((cfg.incl || 0) * DEG);
-      vPos.set(x, -z * si, z * ci2);
+      if (cfg.raan !== undefined) {
+        // 真实轨道面：升交点 + 倾角 + 近日点幅角
+        const O = cfg.raan * DEG;
+        const i = (cfg.incl || 0) * DEG;
+        const w = (cfg.peri || 0) * DEG;
+        const u = w + nu;
+        const cu = Math.cos(u), su = Math.sin(u);
+        const cO = Math.cos(O), sO = Math.sin(O);
+        const ci = Math.cos(i), si = Math.sin(i);
+        const X = cu * cO - su * sO * ci;
+        const Y = cu * sO + su * cO * ci;
+        const Z = su * si;
+        vPos.set(X * r, Z * r, Y * r);
+      } else {
+        // 旧的示意轨道
+        const x = Math.cos(nu) * r;
+        const z = Math.sin(nu) * r;
+        const si = Math.sin((cfg.incl || 0) * DEG);
+        const ci2 = Math.cos((cfg.incl || 0) * DEG);
+        vPos.set(x, -z * si, z * ci2);
+      }
       rec.node.position.copy(vPos);
       rec.rAuNow = rAu;
 

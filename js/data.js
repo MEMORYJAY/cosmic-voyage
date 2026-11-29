@@ -363,7 +363,7 @@ export const COMETS = [
   {
     id: "halley", zh: "哈雷彗星", en: "1P/Halley", type: "comet",
     color: "#8fd0ff", swatch: "#a8dcff",
-    a: 17.83, e: 0.967, incl: 162.3, period: 75.3, radius: 0.22, tail: 1.0, mag: 2.0,
+    a: 17.834, e: 0.96714, incl: 162.2627, period: 75.3, raan: 58.4201, peri: 111.3323, Tdays: -5074.0, radius: 0.22, tail: 1.0, mag: 2.0,
     desc:
       "最著名的周期彗星，平均每 76 年回归一次。公元前 240 年就有观测记录，1986 年回归时多国探测器近距离掠过。下一次到达近日点将在 2061 年。",
     rows: [
@@ -375,7 +375,7 @@ export const COMETS = [
   {
     id: "churyumov", zh: "67P 彗星", en: "67P/Churyumov–Gerasimenko", type: "comet",
     color: "#9fe0c8", swatch: "#b6ecd8",
-    a: 3.46, e: 0.641, incl: 7.04, period: 6.45, radius: 0.14, tail: 0.55, mag: 11,
+    a: 3.4627, e: 0.64138, incl: 7.0402, period: 6.446, raan: 50.1472, peri: 12.7840, Tdays: 5703.1, radius: 0.14, tail: 0.55, mag: 11,
     desc:
       "罗塞塔号在 2014 年环绕并释放菲莱着陆器，人类第一次在一颗彗星上着陆。它由两块连接在一起的「双瓣」结构组成，像一只橡皮鸭，表面喷出的水汽来自冰的升华。",
     rows: [
@@ -387,7 +387,7 @@ export const COMETS = [
   {
     id: "halebopp", zh: "海尔-波普彗星", en: "C/1995 O1 Hale-Bopp", type: "comet",
     color: "#ffd08a", swatch: "#ffe0b0",
-    a: 186, e: 0.995, incl: 89.4, period: 2534, radius: 0.30, tail: 1.6, mag: 0,
+    a: 186, e: 0.995, incl: 89.43, period: 2534, raan: 282.47, peri: 130.59, Tdays: -1003.4, radius: 0.30, tail: 1.6, mag: 0,
     desc:
       "1997 年的「世纪大彗星」，肉眼可见长达 18 个月，是 20 世纪最壮观的彗星之一。它拥有两条明显的彗尾：蓝色的离子尾与偏黄的尘埃尾。它的轨道周期约 2,500 年。",
     rows: [
