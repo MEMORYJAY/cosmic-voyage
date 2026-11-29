@@ -26,6 +26,9 @@ jobs:
       - name: Build single-file HTML
         run: node tools/build.mjs
 
+      - name: Use ASCII filename for release asset
+        run: cp dist/*.html dist/cosmic-voyage-single-file.html
+
       - name: Report size
         run: ls -lh dist/
 
@@ -33,12 +36,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cosmic-voyage-single-file
-          path: dist/*.html
+          path: dist/cosmic-voyage-single-file.html
           retention-days: 30
 
       - name: Publish release asset (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.html
+          files: dist/cosmic-voyage-single-file.html
           generate_release_notes: true
