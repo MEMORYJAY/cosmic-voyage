@@ -219,6 +219,75 @@ function makeProcTexture({ base, accent, scale = 6, contrast = 1.3, craters = fa
   return tex;
 }
 
+/* 解开普勒方程 E - e·sinE = M（牛顿迭代，6 次足够） */
+function keplerE(M, e) {
+  let E = M + e * Math.sin(M);
+  for (let k = 0; k < 6; k++) {
+    const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    E -= d;
+    if (Math.abs(d) < 1e-12) break;
+  }
+  return E;
+}
+
+/* 由轨道根数求日心位置（黄道坐标），s 为"每 AU 对应多少场景单位" */
+function orbitPosition(cfg, days, s, out) {
+  const a = cfg.dist;
+  const e = cfg.ecc || 0;
+  const i = (cfg.incl || 0) * DEG;
+  const raan = (cfg.raan || 0) * DEG;
+  const peri = (cfg.peri ?? cfg.l0 ?? 0) * DEG;
+  const w = peri - raan;
+  const M0 = ((cfg.l0 ?? 0) - (cfg.peri ?? cfg.l0 ?? 0)) * DEG;
+  const n = TAU / cfg.period;
+  const M = M0 + n * days;
+  const E = keplerE(M, e);
+  const nu = Math.atan2(Math.sqrt(1 - e * e) * Math.sin(E), Math.cos(E) - e);
+  const r = a * (1 - e * Math.cos(E));
+  const u = w + nu;
+  const cu = Math.cos(u), su = Math.sin(u);
+  const cO = Math.cos(raan), sO = Math.sin(raan);
+  const ci = Math.cos(i), si = Math.sin(i);
+  const X = r * (cO * cu - sO * su * ci);
+  const Y = r * (sO * cu + cO * su * ci);
+  const Z = r * su * si;
+  if (out) return out.set(X * s, Z * s, Y * s);
+  return { x: X * s, y: Z * s, z: Y * s };
+}
+
+/* 用轨道根数画日心椭圆轨道线（焦点在原点） */
+function makeEllipseOrbit(cfg, s, color, opacity = 0.34) {
+  const a = cfg.dist;
+  const e = cfg.ecc || 0;
+  const i = (cfg.incl || 0) * DEG;
+  const raan = (cfg.raan || 0) * DEG;
+  const peri = (cfg.peri ?? cfg.l0 ?? 0) * DEG;
+  const w = peri - raan;
+  const cO = Math.cos(raan), sO = Math.sin(raan);
+  const ci = Math.cos(i), si = Math.sin(i);
+  const pts = [];
+  const N = 256;
+  for (let k = 0; k <= N; k++) {
+    const E = (k / N) * TAU;
+    const nu = Math.atan2(Math.sqrt(1 - e * e) * Math.sin(E), Math.cos(E) - e);
+    const r = a * (1 - e * Math.cos(E));
+    const u = w + nu;
+    const cu = Math.cos(u), su = Math.sin(u);
+    const X = r * (cO * cu - sO * su * ci);
+    const Y = r * (sO * cu + cO * su * ci);
+    const Z = r * su * si;
+    pts.push(new THREE.Vector3(X * s, Z * s, Y * s));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({
+    color, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const line = new THREE.Line(geo, mat);
+  line.userData.baseOpacity = opacity;
+  return line;
+}
+
 function makeOrbitLine(a, b, color, opacity = 0.22) {
   const pts = [];
   const N = 256;
@@ -449,16 +518,19 @@ export function createSolarSystem({ assets, onProgress }) {
     body.name = cfg.id;
 
     const orbitGroup = new THREE.Group();
-    orbitGroup.rotation.z = (cfg.incl || 0) * DEG;
-    orbitGroup.rotation.x = (cfg.incl || 0) * DEG * 0.3;
-    // 有真实平黄经的天体从 J2000 真实位置起步；其余保持随机相位
+    // 真实轨道（有轨道根数）由每帧解算位置；没有根数的天体保留旧的旋转模型
+    const realOrbit = !isMoon && cfg.peri !== undefined && cfg.period;
     const synced = cfg.l0 !== undefined;
-    orbitGroup.rotation.y = synced ? 0 : rand(0, TAU);
+    if (!realOrbit) {
+      orbitGroup.rotation.z = (cfg.incl || 0) * DEG;
+      orbitGroup.rotation.x = (cfg.incl || 0) * DEG * 0.3;
+      orbitGroup.rotation.y = synced ? 0 : rand(0, TAU);
+    }
     orbitGroup.userData.baseY = orbitGroup.rotation.y;
     parent.add(orbitGroup);
 
     const holder = new THREE.Group();
-    holder.position.x = orbitR;
+    if (!realOrbit) holder.position.x = orbitR;
     orbitGroup.add(holder);
     holder.add(body);
 
@@ -611,11 +683,15 @@ export function createSolarSystem({ assets, onProgress }) {
     // 轨道线
     let orbitLine = null;
     if (!isMoon) {
-      const e = cfg.ecc || 0.02;
-      const a = orbitR, b = orbitR * Math.sqrt(1 - e * e);
-      const off = orbitR * e; // 椭圆中心偏移，保持太阳在焦点
-      orbitLine = makeOrbitLine(a, b, new THREE.Color(cfg.color), 0.34);
-      orbitLine.position.x = -off;
+      if (cfg.peri !== undefined && cfg.period) {
+        orbitLine = makeEllipseOrbit(cfg, orbitR / cfg.dist, new THREE.Color(cfg.color), 0.34);
+      } else {
+        const e = cfg.ecc || 0.02;
+        const a = orbitR, b = orbitR * Math.sqrt(1 - e * e);
+        const off = orbitR * e;
+        orbitLine = makeOrbitLine(a, b, new THREE.Color(cfg.color), 0.34);
+        orbitLine.position.x = -off;
+      }
       orbitGroup.add(orbitLine);
       orbitLines.push(orbitLine);
       disposables.push(orbitLine.geometry, orbitLine.material);
@@ -623,7 +699,7 @@ export function createSolarSystem({ assets, onProgress }) {
 
     const rec = {
       cfg, R, orbitR, body, holder, orbitGroup, mesh, spin, cloudMesh, atmo, axis, orbitLine, glow, ringMesh,
-      moonGroup: null, labels: [], trail: null,
+      realOrbit, moonGroup: null, labels: [], trail: null,
       initAngle: cfg.l0 !== undefined ? cfg.l0 * DEG : rand(0, TAU),
       rotSpeed: cfg.rot ? 1 / cfg.rot : 0,
     };
@@ -782,8 +858,12 @@ export function createSolarSystem({ assets, onProgress }) {
     for (const rec of planetRecs) {
       const cfg = rec.cfg;
       if (!cfg.period) continue;
-      const ang = rec.initAngle + (days / cfg.period) * TAU;
-      rec.orbitGroup.rotation.y = -ang + (rec.orbitGroup.userData.baseY || 0);
+      if (rec.realOrbit) {
+        orbitPosition(cfg, days, rec.orbitR / cfg.dist, rec.holder.position);
+      } else {
+        const ang = rec.initAngle + (days / cfg.period) * TAU;
+        rec.orbitGroup.rotation.y = -ang + (rec.orbitGroup.userData.baseY || 0);
+      }
       // 自转
       if (rec.spin && rec.rotSpeed) {
         rec.spin.rotation.y = (since * rec.rotSpeed) * TAU;
@@ -918,11 +998,16 @@ export function createSolarSystem({ assets, onProgress }) {
       const newR = linear ? cfg.dist * LINEAR_AU : orbitDistance(cfg.dist);
       const ratio = newR / rec.orbitR;
       rec.orbitR = newR;
-      rec.holder.position.x = newR;
-      if (rec.orbitLine) {
-        const e = cfg.ecc || 0.02;
-        rec.orbitLine.scale.setScalar(ratio);
-        rec.orbitLine.position.x = -newR * e;
+      if (rec.realOrbit) {
+        // 位置每帧由轨道根数重算；轨道线是日心椭圆，直接绕原点缩放
+        if (rec.orbitLine) rec.orbitLine.scale.setScalar(ratio);
+      } else {
+        rec.holder.position.x = newR;
+        if (rec.orbitLine) {
+          const e = cfg.ecc || 0.02;
+          rec.orbitLine.scale.setScalar(ratio);
+          rec.orbitLine.position.x = -newR * e;
+        }
       }
       // 行星尺寸在真实模式下略缩小，减少"放大感"
       rec.body.scale.setScalar(linear ? 0.55 : 1);
